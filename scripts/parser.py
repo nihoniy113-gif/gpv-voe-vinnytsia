@@ -130,6 +130,9 @@ def has_outages(slots):
 
 def parse_bezsvitla_html(html):
     soup = BeautifulSoup(html, 'html.parser')
+        # Сторінка без жодного слота = "невідомо", а не "світло є"
+    if not soup.select_one('div.bz-schedule-slot'):
+        return None
     intervals = []
     for el in soup.select('div.bz-schedule-slot.bz-schedule-slot--off'):
         ts = el.select_one('.bz-schedule-slot__time')
