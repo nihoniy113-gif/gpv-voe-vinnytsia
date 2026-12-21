@@ -130,7 +130,7 @@ def has_outages(slots):
 
 def parse_bezsvitla_html(html):
     soup = BeautifulSoup(html, 'html.parser')
-        # Сторінка без жодного слота = "невідомо", а не "світло є"
+    # Сторінка без жодного слота (заглушка, блокування, нова верстка) = "невідомо", а не "світло є"
     if not soup.select_one('div.bz-schedule-slot'):
         return None
     intervals = []
@@ -148,6 +148,9 @@ def fetch_bezsvitla(s, q):
     try:
         r1 = s.get(u_today, timeout=20)
         r2 = s.get(u_tomorrow, timeout=20)
+        if q == "1.1":
+            title = r1.text.partition('<title>')[2].partition('</title>')[0]
+            log(f"  [bezsvitla] HTTP {r1.status_code}, {len(r1.text)} символів, title: {title[:80]!r}")
         return {
             'today': parse_bezsvitla_html(r1.text) if r1.ok else None,
             'tomorrow': parse_bezsvitla_html(r2.text) if r2.ok else None,
@@ -468,6 +471,9 @@ def main():
             'today_slots': best_today,
             'tomorrow_slots': best_tomorrow,
         })
+
+    if all(r['today'] is None for r in [*bez_all.values(), *kol_all.values()]):
+        sys.exit("Жодне джерело не дало графік: JSON не змінюю")
 
     save_sources_cache(clean_cache)
     save_results(qdata, now, had_prev_tomorrow=had_prev_tomorrow)
